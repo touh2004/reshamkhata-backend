@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
 import { createApp } from '../src/app.js';
+import { normalizeVercelRequestUrl } from '../src/vercelHandler.js';
 import type { SyncModels } from '../src/services/syncService.js';
 
 function createMemoryModel<T extends { id: string; updated_at: string; date?: string }>() {
@@ -71,9 +72,15 @@ async function withServer(models: SyncModels, fn: (baseUrl: string) => Promise<v
   }
 }
 
-test('health endpoint is accessible without PIN and sync endpoints enforce x-family-pin', async () => {
+test('root and health endpoints are accessible without PIN and sync endpoints enforce x-family-pin', async () => {
   const models = createFakeModels();
   await withServer(models, async (baseUrl) => {
+    const root = await fetch(`${baseUrl}/`);
+    assert.equal(root.status, 200);
+    const rootJson = (await root.json()) as { ok: boolean; service: string };
+    assert.equal(rootJson.ok, true);
+    assert.equal(rootJson.service, 'reshamkhata-api');
+
     const health = await fetch(`${baseUrl}/api/health`);
     assert.equal(health.status, 200);
     const healthJson = (await health.json()) as { ok: boolean };
@@ -215,4 +222,14 @@ test('POST /api/sync upserts records with Last-Write-Wins and GET /api/sync filt
     const pullAllJson = (await pullAll.json()) as any;
     assert.equal(pullAllJson.cocoon_buys[0].market_name, 'Ramanagara');
   });
+});
+
+test('normalizeVercelRequestUrl restores rewritten paths and query strings', () => {
+  assert.equal(normalizeVercelRequestUrl('/api/index?__vercel_path='), '/');
+  assert.equal(normalizeVercelRequestUrl('/api/index?__vercel_path=api/health'), '/api/health');
+  assert.equal(
+    normalizeVercelRequestUrl('/api/index?__vercel_path=api/sync&since=2026-12-01T00:00:00Z'),
+    '/api/sync?since=2026-12-01T00%3A00%3A00Z'
+  );
+  assert.equal(normalizeVercelRequestUrl('/api/health'), '/api/health');
 });

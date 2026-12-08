@@ -2,6 +2,8 @@ import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
+import { loadConfig } from './config/env.js';
+import { connectToMongo } from './db/mongo.js';
 import { createPinAuthMiddleware } from './middleware/pinAuth.js';
 import { createSyncRouter } from './routes/sync.js';
 import type { SyncModels } from './services/syncService.js';
@@ -24,7 +26,7 @@ export function createApp(options: CreateAppOptions) {
   );
   app.use(express.json({ limit: '10mb' }));
 
-  app.get(['/', '/api', '/api/index'], (_req, res) => {
+  app.get('/', (_req, res) => {
     res.json({
       ok: true,
       service: 'reshamkhata-api',
@@ -82,3 +84,12 @@ export function createApp(options: CreateAppOptions) {
 
   return app;
 }
+
+const config = loadConfig();
+const defaultApp = createApp({
+  familyPin: config.familyPin,
+  corsOrigin: config.corsOrigin,
+  ensureDb: () => connectToMongo(config.mongoUri),
+});
+
+export default defaultApp;

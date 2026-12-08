@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
 import { createApp } from '../src/app.js';
-import { normalizeVercelRequestUrl } from '../src/vercelHandler.js';
 import type { SyncModels } from '../src/services/syncService.js';
 
 function createMemoryModel<T extends { id: string; updated_at: string; date?: string }>() {
@@ -222,14 +221,4 @@ test('POST /api/sync upserts records with Last-Write-Wins and GET /api/sync filt
     const pullAllJson = (await pullAll.json()) as any;
     assert.equal(pullAllJson.cocoon_buys[0].market_name, 'Ramanagara');
   });
-});
-
-test('normalizeVercelRequestUrl restores rewritten paths and query strings', () => {
-  assert.equal(normalizeVercelRequestUrl('/api/index?__vercel_path='), '/');
-  assert.equal(normalizeVercelRequestUrl('/api/index?__vercel_path=api/health'), '/api/health');
-  assert.equal(
-    normalizeVercelRequestUrl('/api/index?__vercel_path=api/sync&since=2026-12-01T00:00:00Z'),
-    '/api/sync?since=2026-12-01T00%3A00%3A00Z'
-  );
-  assert.equal(normalizeVercelRequestUrl('/api/health'), '/api/health');
 });

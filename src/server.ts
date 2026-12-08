@@ -1,5 +1,5 @@
 import os from 'node:os';
-import { createApp } from './app.js';
+import defaultApp, { createApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { connectToMongo } from './db/mongo.js';
 
@@ -36,7 +36,11 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start ReshamKhata API:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start ReshamKhata API:', err);
+    process.exit(1);
+  });
+}
+
+export default defaultApp;

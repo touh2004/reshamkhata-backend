@@ -1,6 +1,6 @@
-import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+const mongoose = require('mongoose');
 
-const reelingBatchSchema = new Schema(
+const reelingBatchSchema = new mongoose.Schema(
   {
     id: { type: String, required: true, unique: true, index: true },
     date: { type: String, required: true, index: true },
@@ -31,7 +31,7 @@ const reelingBatchSchema = new Schema(
   }
 );
 
-export type ReelingBatchDocument = InferSchemaType<typeof reelingBatchSchema>;
-
-export const ReelingBatchModel =
+const ReelingBatchModel =
   mongoose.models.ReelingBatch || mongoose.model('ReelingBatch', reelingBatchSchema);
+
+module.exports = { ReelingBatchModel };

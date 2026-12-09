@@ -1,16 +1,15 @@
-import assert from 'node:assert/strict';
-import http from 'node:http';
-import test from 'node:test';
-import { createApp } from '../src/app.js';
-import type { SyncModels } from '../src/services/syncService.js';
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const test = require('node:test');
+const { createApp } = require('../src/app');
 
-function createMemoryModel<T extends { id: string; updated_at: string; date?: string }>() {
-  const store = new Map<string, T>();
+function createMemoryModel() {
+  const store = new Map();
 
   return {
     store,
-    findOne(filter: { id: string }) {
-      const record = store.get(filter.id) ?? null;
+    findOne(filter) {
+      const record = store.get(filter.id) || null;
       return {
         select() {
           return this;
@@ -20,16 +19,16 @@ function createMemoryModel<T extends { id: string; updated_at: string; date?: st
         },
       };
     },
-    async create(doc: T) {
+    async create(doc) {
       store.set(doc.id, { ...doc });
       return doc;
     },
-    async updateOne(filter: { id: string }, update: { $set: T }) {
+    async updateOne(filter, update) {
       store.set(filter.id, { ...update.$set });
       return { matchedCount: 1, modifiedCount: 1 };
     },
-    find(query: { updated_at?: { $gt?: string } }) {
-      const since = query?.updated_at?.$gt;
+    find(query) {
+      const since = query && query.updated_at && query.updated_at.$gt;
       let items = Array.from(store.values()).map((x) => ({ ...x }));
       if (since) {
         items = items.filter((item) => item.updated_at > since);
@@ -49,25 +48,24 @@ function createMemoryModel<T extends { id: string; updated_at: string; date?: st
   };
 }
 
-function createFakeModels(): SyncModels {
+function createFakeModels() {
   return {
-    CocoonBuy: createMemoryModel() as any,
-    ReelingBatch: createMemoryModel() as any,
-    SilkSale: createMemoryModel() as any,
+    CocoonBuy: createMemoryModel(),
+    ReelingBatch: createMemoryModel(),
+    SilkSale: createMemoryModel(),
   };
 }
 
-async function withServer(models: SyncModels, fn: (baseUrl: string) => Promise<void>) {
+async function withServer(models, fn) {
   const app = createApp({ familyPin: '4321', models });
   const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
-  assert(address && typeof address !== 'string');
   const baseUrl = `http://127.0.0.1:${address.port}`;
   try {
     await fn(baseUrl);
   } finally {
-    await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   }
 }
 
@@ -76,13 +74,13 @@ test('root and health endpoints are accessible without PIN and sync endpoints en
   await withServer(models, async (baseUrl) => {
     const root = await fetch(`${baseUrl}/`);
     assert.equal(root.status, 200);
-    const rootJson = (await root.json()) as { ok: boolean; service: string };
+    const rootJson = await root.json();
     assert.equal(rootJson.ok, true);
     assert.equal(rootJson.service, 'reshamkhata-api');
 
     const health = await fetch(`${baseUrl}/api/health`);
     assert.equal(health.status, 200);
-    const healthJson = (await health.json()) as { ok: boolean };
+    const healthJson = await health.json();
     assert.equal(healthJson.ok, true);
 
     const noPin = await fetch(`${baseUrl}/api/sync`);
@@ -171,7 +169,7 @@ test('POST /api/sync upserts records with Last-Write-Wins and GET /api/sync filt
     });
 
     assert.equal(push1.status, 200);
-    const push1Json = (await push1.json()) as any;
+    const push1Json = await push1.json();
     assert.deepEqual(push1Json.syncedIds.cocoon_buys, ['buy-1']);
     assert.deepEqual(push1Json.syncedIds.reeling_batches, ['batch-1']);
     assert.deepEqual(push1Json.syncedIds.silk_sales, ['sale-1']);
@@ -210,7 +208,7 @@ test('POST /api/sync upserts records with Last-Write-Wins and GET /api/sync filt
       headers: { 'x-family-pin': '4321' },
     });
     assert.equal(pullSince.status, 200);
-    const pullSinceJson = (await pullSince.json()) as any;
+    const pullSinceJson = await pullSince.json();
     assert.equal(pullSinceJson.cocoon_buys.length, 0);
     assert.equal(pullSinceJson.reeling_batches.length, 1);
     assert.equal(pullSinceJson.silk_sales.length, 1);
@@ -218,7 +216,7 @@ test('POST /api/sync upserts records with Last-Write-Wins and GET /api/sync filt
     const pullAll = await fetch(`${baseUrl}/api/sync`, {
       headers: { 'x-family-pin': '4321' },
     });
-    const pullAllJson = (await pullAll.json()) as any;
+    const pullAllJson = await pullAll.json();
     assert.equal(pullAllJson.cocoon_buys[0].market_name, 'Ramanagara');
   });
 });

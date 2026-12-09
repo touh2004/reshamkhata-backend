@@ -1,87 +1,14 @@
-import type { Model } from 'mongoose';
-import { CocoonBuyModel } from '../models/CocoonBuy.js';
-import { ReelingBatchModel } from '../models/ReelingBatch.js';
-import { SilkSaleModel } from '../models/SilkSale.js';
+const { CocoonBuyModel } = require('../models/CocoonBuy');
+const { ReelingBatchModel } = require('../models/ReelingBatch');
+const { SilkSaleModel } = require('../models/SilkSale');
 
-export interface BatchAllocationInput {
-  batch_id: string;
-  silk_kg_sold: number;
-  cost_per_kg: number;
-}
-
-export interface CocoonBuyInput {
-  id: string;
-  date: string;
-  market_name: string;
-  cocoon_kg: number;
-  rate_per_kg: number;
-  extra_charges?: number;
-  total_amount: number;
-  status: 'pending' | 'reeled';
-  notes?: string;
-  is_deleted?: boolean | number;
-  updated_at: string;
-}
-
-export interface ReelingBatchInput {
-  id: string;
-  date: string;
-  cocoon_buy_ids: string[] | string;
-  total_cocoon_kg: number;
-  total_cocoon_cost: number;
-  silk_kg: number;
-  remaining_silk_kg?: number;
-  status?: 'ready' | 'partial' | 'sold';
-  reeling_rate_per_kg: number;
-  adjustment_amount?: number;
-  renditta: number;
-  base_cost_per_kg: number;
-  all_in_cost_per_kg: number;
-  total_batch_cost: number;
-  notes?: string;
-  is_deleted?: boolean | number;
-  updated_at: string;
-}
-
-export interface SilkSaleInput {
-  id: string;
-  date: string;
-  buyer_name: string;
-  silk_kg: number;
-  selling_rate_per_kg: number;
-  silk_revenue: number;
-  byproduct_income?: number;
-  total_revenue: number;
-  batch_allocations?: BatchAllocationInput[] | string;
-  total_cost?: number;
-  weighted_avg_cost_per_kg?: number;
-  profit_loss?: number;
-  payment_status: 'paid' | 'credit';
-  notes?: string;
-  is_deleted?: boolean | number;
-  updated_at: string;
-}
-
-export interface SyncPushPayload {
-  lastSyncedAt?: string;
-  cocoon_buys?: CocoonBuyInput[];
-  reeling_batches?: ReelingBatchInput[];
-  silk_sales?: SilkSaleInput[];
-}
-
-export interface SyncModels {
-  CocoonBuy: Model<any>;
-  ReelingBatch: Model<any>;
-  SilkSale: Model<any>;
-}
-
-const defaultModels: SyncModels = {
+const defaultModels = {
   CocoonBuy: CocoonBuyModel,
   ReelingBatch: ReelingBatchModel,
   SilkSale: SilkSaleModel,
 };
 
-function parseStringArray(value: string[] | string | undefined): string[] {
+function parseStringArray(value) {
   if (Array.isArray(value)) {
     return value.map(String);
   }
@@ -96,8 +23,8 @@ function parseStringArray(value: string[] | string | undefined): string[] {
   return [];
 }
 
-function parseAllocations(value: BatchAllocationInput[] | string | undefined): BatchAllocationInput[] {
-  let rawList: any[] = [];
+function parseAllocations(value) {
+  let rawList = [];
   if (Array.isArray(value)) {
     rawList = value;
   } else if (typeof value === 'string') {
@@ -119,34 +46,34 @@ function parseAllocations(value: BatchAllocationInput[] | string | undefined): B
     }));
 }
 
-function toBool(val: boolean | number | undefined): boolean {
+function toBool(val) {
   return val === true || val === 1;
 }
 
-function sanitizeCocoonBuy(raw: CocoonBuyInput) {
+function sanitizeCocoonBuy(raw) {
   return {
     id: String(raw.id),
     date: String(raw.date),
-    market_name: String(raw.market_name ?? '').trim() || 'Local Market',
+    market_name: String(raw.market_name || '').trim() || 'Local Market',
     cocoon_kg: Number(raw.cocoon_kg) || 0,
     rate_per_kg: Number(raw.rate_per_kg) || 0,
     extra_charges: Number(raw.extra_charges) || 0,
     total_amount: Number(raw.total_amount) || 0,
-    status: raw.status === 'reeled' ? ('reeled' as const) : ('pending' as const),
-    notes: String(raw.notes ?? ''),
+    status: raw.status === 'reeled' ? 'reeled' : 'pending',
+    notes: String(raw.notes || ''),
     is_deleted: toBool(raw.is_deleted),
     updated_at: String(raw.updated_at),
   };
 }
 
-function sanitizeReelingBatch(raw: ReelingBatchInput) {
+function sanitizeReelingBatch(raw) {
   const silkKg = Number(raw.silk_kg) || 0;
   const remainingKg =
     raw.remaining_silk_kg !== undefined && raw.remaining_silk_kg !== null
       ? Math.max(0, Number(raw.remaining_silk_kg) || 0)
       : silkKg;
 
-  let status: 'ready' | 'partial' | 'sold' = 'ready';
+  let status = 'ready';
   if (raw.status === 'sold' || remainingKg <= 0.001) {
     status = 'sold';
   } else if (raw.status === 'partial' || remainingKg < silkKg - 0.001) {
@@ -168,17 +95,17 @@ function sanitizeReelingBatch(raw: ReelingBatchInput) {
     base_cost_per_kg: Number(raw.base_cost_per_kg) || 0,
     all_in_cost_per_kg: Number(raw.all_in_cost_per_kg) || 0,
     total_batch_cost: Number(raw.total_batch_cost) || 0,
-    notes: String(raw.notes ?? ''),
+    notes: String(raw.notes || ''),
     is_deleted: toBool(raw.is_deleted),
     updated_at: String(raw.updated_at),
   };
 }
 
-function sanitizeSilkSale(raw: SilkSaleInput) {
+function sanitizeSilkSale(raw) {
   return {
     id: String(raw.id),
     date: String(raw.date),
-    buyer_name: String(raw.buyer_name ?? '').trim() || 'Walk-in Buyer',
+    buyer_name: String(raw.buyer_name || '').trim() || 'Walk-in Buyer',
     silk_kg: Number(raw.silk_kg) || 0,
     selling_rate_per_kg: Number(raw.selling_rate_per_kg) || 0,
     silk_revenue: Number(raw.silk_revenue) || 0,
@@ -188,22 +115,15 @@ function sanitizeSilkSale(raw: SilkSaleInput) {
     total_cost: Number(raw.total_cost) || 0,
     weighted_avg_cost_per_kg: Number(raw.weighted_avg_cost_per_kg) || 0,
     profit_loss: Number(raw.profit_loss) || 0,
-    payment_status: raw.payment_status === 'credit' ? ('credit' as const) : ('paid' as const),
-    notes: String(raw.notes ?? ''),
+    payment_status: raw.payment_status === 'credit' ? 'credit' : 'paid',
+    notes: String(raw.notes || ''),
     is_deleted: toBool(raw.is_deleted),
     updated_at: String(raw.updated_at),
   };
 }
 
-async function upsertLwwCollection<
-  TInput extends { id: string; updated_at: string },
-  TClean extends { id: string; updated_at: string },
->(
-  model: Model<any>,
-  records: TInput[],
-  sanitizer: (item: TInput) => TClean
-): Promise<string[]> {
-  const acceptedIds: string[] = [];
+async function upsertLwwCollection(model, records, sanitizer) {
+  const acceptedIds = [];
 
   for (const raw of records) {
     if (
@@ -215,11 +135,12 @@ async function upsertLwwCollection<
     ) {
       continue;
     }
+
     const clean = sanitizer(raw);
     const existing = await model
       .findOne({ id: clean.id })
       .select({ updated_at: 1 })
-      .lean<{ updated_at?: string } | null>();
+      .lean();
 
     if (!existing) {
       await model.create(clean);
@@ -238,8 +159,11 @@ async function upsertLwwCollection<
   return acceptedIds;
 }
 
-export async function pullSyncData(since?: string, models: SyncModels = defaultModels) {
-  const query = since && since.trim() && since !== '0' ? { updated_at: { $gt: since.trim() } } : {};
+async function pullSyncData(since, models = defaultModels) {
+  const query =
+    since && String(since).trim() && since !== '0'
+      ? { updated_at: { $gt: String(since).trim() } }
+      : {};
 
   const [cocoon_buys, reeling_batches, silk_sales] = await Promise.all([
     models.CocoonBuy.find(query).select({ _id: 0 }).sort({ date: -1, updated_at: -1 }).lean(),
@@ -255,10 +179,7 @@ export async function pullSyncData(since?: string, models: SyncModels = defaultM
   };
 }
 
-export async function pushAndPullSyncData(
-  payload: SyncPushPayload,
-  models: SyncModels = defaultModels
-) {
+async function pushAndPullSyncData(payload, models = defaultModels) {
   const cocoonBuys = Array.isArray(payload.cocoon_buys) ? payload.cocoon_buys : [];
   const reelingBatches = Array.isArray(payload.reeling_batches) ? payload.reeling_batches : [];
   const silkSales = Array.isArray(payload.silk_sales) ? payload.silk_sales : [];
@@ -285,3 +206,8 @@ export async function pushAndPullSyncData(
     },
   };
 }
+
+module.exports = {
+  pullSyncData,
+  pushAndPullSyncData,
+};

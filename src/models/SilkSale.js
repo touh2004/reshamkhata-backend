@@ -1,6 +1,6 @@
-import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+const mongoose = require('mongoose');
 
-const batchAllocationSchema = new Schema(
+const batchAllocationSchema = new mongoose.Schema(
   {
     batch_id: { type: String, required: true },
     silk_kg_sold: { type: Number, required: true, min: 0 },
@@ -9,7 +9,7 @@ const batchAllocationSchema = new Schema(
   { _id: false }
 );
 
-const silkSaleSchema = new Schema(
+const silkSaleSchema = new mongoose.Schema(
   {
     id: { type: String, required: true, unique: true, index: true },
     date: { type: String, required: true, index: true },
@@ -34,7 +34,7 @@ const silkSaleSchema = new Schema(
   }
 );
 
-export type SilkSaleDocument = InferSchemaType<typeof silkSaleSchema>;
-
-export const SilkSaleModel =
+const SilkSaleModel =
   mongoose.models.SilkSale || mongoose.model('SilkSale', silkSaleSchema);
+
+module.exports = { SilkSaleModel };

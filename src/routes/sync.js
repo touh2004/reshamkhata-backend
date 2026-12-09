@@ -1,8 +1,8 @@
-import { Router } from 'express';
-import { pullSyncData, pushAndPullSyncData, type SyncModels, type SyncPushPayload } from '../services/syncService.js';
+const express = require('express');
+const { pullSyncData, pushAndPullSyncData } = require('../services/syncService');
 
-export function createSyncRouter(models?: SyncModels): Router {
-  const router = Router();
+function createSyncRouter(models) {
+  const router = express.Router();
 
   router.get('/sync', async (req, res, next) => {
     try {
@@ -16,7 +16,7 @@ export function createSyncRouter(models?: SyncModels): Router {
 
   router.post('/sync', async (req, res, next) => {
     try {
-      const payload = (req.body ?? {}) as SyncPushPayload;
+      const payload = req.body || {};
       const result = await pushAndPullSyncData(payload, models);
       res.json(result);
     } catch (error) {
@@ -26,3 +26,5 @@ export function createSyncRouter(models?: SyncModels): Router {
 
   return router;
 }
+
+module.exports = { createSyncRouter };

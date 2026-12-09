@@ -1,6 +1,6 @@
-import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+const mongoose = require('mongoose');
 
-const cocoonBuySchema = new Schema(
+const cocoonBuySchema = new mongoose.Schema(
   {
     id: { type: String, required: true, unique: true, index: true },
     date: { type: String, required: true, index: true },
@@ -20,7 +20,7 @@ const cocoonBuySchema = new Schema(
   }
 );
 
-export type CocoonBuyDocument = InferSchemaType<typeof cocoonBuySchema>;
-
-export const CocoonBuyModel =
+const CocoonBuyModel =
   mongoose.models.CocoonBuy || mongoose.model('CocoonBuy', cocoonBuySchema);
+
+module.exports = { CocoonBuyModel };

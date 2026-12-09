@@ -1,8 +1,8 @@
-import mongoose from 'mongoose';
+const mongoose = require('mongoose');
 
-let connectionPromise: Promise<typeof mongoose> | null = null;
+let connectionPromise = null;
 
-export async function connectToMongo(mongoUri: string): Promise<typeof mongoose> {
+async function connectToMongo(mongoUri) {
   if (mongoose.connection.readyState === 1) {
     return mongoose;
   }
@@ -13,6 +13,10 @@ export async function connectToMongo(mongoUri: string): Promise<typeof mongoose>
         dbName: 'reshamkhata',
         serverSelectionTimeoutMS: 10000,
       })
+      .then((conn) => {
+        connectionPromise = null;
+        return conn;
+      })
       .catch((err) => {
         connectionPromise = null;
         throw err;
@@ -21,3 +25,5 @@ export async function connectToMongo(mongoUri: string): Promise<typeof mongoose>
 
   return connectionPromise;
 }
+
+module.exports = { connectToMongo };
